@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>기념일 가사 타이머 (v.1.0.0) | 원하는 순간에 울리는 한 소절</title>
+  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MTW3Z87H"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '"Noto Sans KR"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+
+    body {
+      background: radial-gradient(circle at 20% 20%, #1e1b4b 0%, #090d1f 55%, #03050d 100%);
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      --accent: #a78bfa;
+      --accent-strong: #7c3aed;
+      --accent-glow: rgba(167, 139, 250, 0.35);
+    }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.65);
+    }
+    .floating-popover {
+      background: rgba(13, 19, 38, 0.98);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(167, 139, 250, 0.45);
+      box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent-strong), var(--accent));
+      box-shadow: 0 8px 25px -5px var(--accent-glow);
+    }
+    .accent-border {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 1px var(--accent), 0 8px 24px -8px var(--accent-glow);
+    }
+    .arm-ready-btn {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 8px 25px -5px rgba(16, 185, 129, 0.45);
+    }
+    .arm-setup-btn {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      box-shadow: 0 8px 25px -5px rgba(239, 68, 68, 0.45);
+    }
+    .fullscreen-ready-btn {
+      background: linear-gradient(135deg, #059669, #10b981);
+      box-shadow: 0 8px 25px -5px rgba(16, 185, 129, 0.4);
+      color: #ffffff;
+    }
+    .fullscreen-disabled-btn {
+      background: rgba(71, 85, 105, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      color: #cbd5e1;
+      opacity: 0.72;
+    }
+
+    /* 시어터 / 포커스 모드 */
+    body.focus-mode #pageContainer {
+      max-width: 96vw;
+      padding-top: 1.25rem;
+      padding-bottom: 1.25rem;
+    }
+    body.focus-mode #topHeader,
+    body.focus-mode #topTimerSection,
+    body.focus-mode #lyricsSection,
+    body.focus-mode #commentsSection,
+    body.focus-mode #ytInputRow,
+    body.focus-mode #ytHelperNote,
+    body.focus-mode #guidePopover {
+      display: none !important;
+    }
+    body.focus-mode #mainGrid {
+      align-items: stretch;
+    }
+    body.focus-mode #videoSection {
+      grid-column: span 8 / span 8;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    body.focus-mode #focusSummaryPanel {
+      display: flex !important;
+      grid-column: span 4 / span 4;
+    }
+    @media (max-width: 1023px) {
+      body.focus-mode #videoSection,
+      body.focus-mode #focusSummaryPanel {
+        grid-column: span 12 / span 12;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-100 antialiased relative overflow-x-hidden">
+  <!-- 연말 눈 내리기 캔버스 (클릭 방해 없음) -->
+  <canvas id="snowCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-[1]"></canvas>
+
+  <!-- 새해 정각 전용 인사 오버레이 (디데이 타이머 아래 방해 없이 잠깐 표시) -->
+  <div
+    id="newYearGreetingPopup"
+    class="hidden fixed z-[10002] -translate-x-1/2 floating-popover rounded-2xl px-6 py-3.5 text-base sm:text-xl font-black text-amber-200 border border-amber-300/60 transition-opacity duration-[800ms] opacity-0 max-w-[calc(100vw-2rem)] text-center pointer-events-none"
+  >
+    새해 복 많이 받으세요😊😊!! -불타는고구마
+  </div>
+
+  <div
+    id="testToastPopup"
+    class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-[10001] floating-popover rounded-2xl px-6 py-4 text-base sm:text-lg font-bold text-emerald-200 border border-emerald-400/50 transition-opacity duration-300 max-w-[calc(100vw-2rem)] text-center pointer-events-none"
+  >
+    <span id="testToastText"></span>
+  </div>
+
+  <!-- 소리 켜기 오버레이 (일반 모드: 테스트하기 버튼 위 / 포커스 모드: 콘솔 위) -->
+  <div
+    id="autoplayNotice"
+    class="hidden fixed z-[10000] floating-popover rounded-2xl p-3.5 border border-amber-400/60 bg-slate-950/95 shadow-2xl w-[min(22rem,calc(100vw-1.5rem))] space-y-2.5"
+  >
+    <div class="flex items-start justify-between gap-2">
+      <div class="text-xs sm:text-sm text-amber-100 leading-snug">
+        <strong>브라우저 정책으로 소리가 꺼진 채 재생 중일 수 있어요.</strong>
+      </div>
+      <button
+        id="autoplayNoticeCloseBtn"
+        type="button"
+        aria-label="소리 켜기 안내 닫기"
+        class="shrink-0 text-slate-300 hover:text-white px-2 py-0.5 rounded-lg bg-white/10 text-xs font-bold transition"
+      >
+        ✕
+      </button>
+    </div>
+    <button
+      id="unmuteNowBtn"
+      type="button"
+      class="w-full px-4 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm hover:brightness-110 transition"
+    >
+      🔊 지금 소리 켜기
+    </button>
+  </div>
+
+  <div id="pageContainer" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-9 space-y-6 transition-all duration-300">
+    <header id="topHeader" class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-violet-500/20 text-violet-200 border border-violet-400/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          원하는 시간에 원하는 말듣기 · v.1.0.0
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white mt-1.5">기념일 가사 타이머</h1>
+      </div>
+      <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-3 self-start sm:self-auto">
+        <span class="text-xs text-slate-400">현재 시각</span>
+        <span id="liveClockDisplay" class="font-mono text-lg sm:text-xl font-bold text-emerald-300">--:--:--</span>
+      </div>
+    </header>
+
+    <div id="celebrationBanner" class="hidden glass-panel rounded-2xl p-5 border border-amber-300/40 bg-gradient-to-r from-violet-600/25 via-fuchsia-600/25 to-amber-500/25 text-center">
+      <p id="celebrationTitle" class="hidden"></p>
+      <p id="celebrationLyric" class="text-lg sm:text-2xl text-amber-200 font-black"></p>
+    </div>
+
+    <section id="topTimerSection" class="glass-panel rounded-3xl p-5 sm:p-7 space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-6">
+        <div class="flex-1 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300">
+              <span>목표 시각:</span>
+              <button
+                id="editTargetToggleBtn"
+                type="button"
+                class="font-mono font-bold text-white underline decoration-violet-400/70 underline-offset-4 hover:text-amber-300 transition"
+                title="클릭해서 목표 날짜/시간 바로 수정"
+              >
+                <span id="targetTimeDisplay">2027-01-01 00:00:00</span> ✎
+              </button>
+              <span id="shortcutLabel" class="px-2 py-0.5 rounded-full bg-white/10 text-violet-200 text-xs font-semibold">🎆 새해</span>
+            </div>
+          </div>
+
+          <div
+            id="bigClockBox"
+            class="grid grid-cols-4 gap-2 sm:gap-4 max-w-2xl cursor-pointer group"
+            title="클릭해서 목표 시각을 바로 수정"
+          >
+            <div class="rounded-2xl bg-black/35 border border-white/10 group-hover:border-violet-400/50 p-3 sm:p-5 text-center transition">
+              <div id="cdDays" class="font-mono text-3xl sm:text-5xl font-bold text-white">00</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-1">일</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 group-hover:border-violet-400/50 p-3 sm:p-5 text-center transition">
+              <div id="cdHours" class="font-mono text-3xl sm:text-5xl font-bold text-white">00</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-1">시간</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 group-hover:border-violet-400/50 p-3 sm:p-5 text-center transition">
+              <div id="cdMins" class="font-mono text-3xl sm:text-5xl font-bold text-white">00</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-1">분</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 group-hover:border-violet-400/50 p-3 sm:p-5 text-center transition">
+              <div id="cdSecs" class="font-mono text-3xl sm:text-5xl font-bold text-amber-300">00</div>
+              <div class="text-[11px] sm:text-xs text-slate-400 mt-1">초</div>
+            </div>
+          </div>
+
+          <div id="inlineTargetEditor" class="hidden flex-wrap items-center gap-2 bg-black/40 border border-violet-400/40 rounded-2xl p-3 max-w-2xl">
+            <label for="customDateTime" class="text-xs font-semibold text-violet-200">목표 수정:</label>
+            <input
+              type="datetime-local"
+              id="customDateTime"
+              step="1"
+              class="rounded-xl bg-slate-900 border border-white/15 px-3 py-1.5 text-xs sm:text-sm text-white focus:outline-none focus:border-violet-400"
+            />
+            <button id="applyDateBtn" type="button" class="accent-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-white">적용</button>
+            <button id="cancelDateBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs text-slate-300 hover:bg-white/20">닫기</button>
+          </div>
+
+          <div class="space-y-1.5 text-xs sm:text-sm text-slate-300">
+            <div>🎵 선택 곡: <strong id="selectedSongSummary" class="text-white">heavy serenade (03:32)</strong></div>
+            <div>💬 선택 가사: <strong id="selectedLyricSummary" class="text-slate-100">커진 심장 소릴 들어봐 영원히 기억될 이 순간</strong></div>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span>
+                ⏱️ 가사 시점:
+                <button
+                  id="editOffsetToggleBtn"
+                  type="button"
+                  class="font-mono font-bold text-amber-300 underline decoration-amber-400/60 underline-offset-4 hover:text-amber-200 transition"
+                  title="클릭해서 가사 시점 직접 수정"
+                >
+                  <span id="offsetReadout">148초 (02:28)</span> ✎
+                </button>
+              </span>
+              <span class="opacity-40">|</span>
+              🚀 <strong class="text-emerald-300">미리 재생 시작: <span id="songStartTimeDisplay" class="font-mono">23:57:32</span></strong>
+            </div>
+          </div>
+
+          <div id="inlineOffsetEditor" class="hidden flex-wrap items-center gap-2 bg-black/40 border border-amber-400/40 rounded-2xl p-3 max-w-2xl">
+            <label for="customOffsetInput" class="text-xs font-semibold text-amber-200">가사 시점 수정:</label>
+            <input
+              type="text"
+              id="customOffsetInput"
+              value="02:28"
+              placeholder="02:28 또는 148"
+              class="w-36 rounded-xl bg-slate-900 border border-white/15 px-3 py-1.5 text-xs sm:text-sm font-mono text-white focus:outline-none focus:border-amber-400"
+            />
+            <button id="applyOffsetBtn" type="button" class="accent-btn px-3.5 py-1.5 rounded-xl text-xs font-bold text-white">적용</button>
+            <button id="cancelOffsetBtn" type="button" class="px-3 py-1.5 rounded-xl bg-white/10 text-xs text-slate-300 hover:bg-white/20">닫기</button>
+          </div>
+
+          <div class="pt-2 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-slate-400 mr-1">단축키:</span>
+            <button type="button" data-shortcut="newyear" class="shortcut-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-violet-500/30 border border-white/10 text-[11px] font-semibold text-white transition">🎆 새해</button>
+            <button type="button" data-shortcut="christmas" class="shortcut-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-rose-500/30 border border-white/10 text-[11px] font-semibold text-white transition">🎄 크리스마스</button>
+            <button type="button" data-shortcut="tomorrow" class="shortcut-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-amber-500/30 border border-white/10 text-[11px] font-semibold text-white transition">🎂 내일 00:00</button>
+            <button id="testTimerBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-[11px] font-bold text-emerald-200 transition">🧪 테스트하기</button>
+          </div>
+        </div>
+
+        <div class="w-full lg:w-80 space-y-2.5">
+          <div class="space-y-3 bg-black/25 border border-white/10 rounded-2xl p-4">
+            <button
+              id="armBtn"
+              type="button"
+              class="w-full arm-setup-btn text-white font-bold py-3 px-4 rounded-xl text-sm transition hover:brightness-110 active:scale-[0.99] flex items-center justify-center gap-2"
+            >
+              <span id="armBtnIcon">🔴</span>
+              <span id="armBtnLabel">설정 중 (클릭하여 자동재생 켜기)</span>
+            </button>
+
+            <button
+              id="playNowBtn"
+              type="button"
+              class="w-full py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-100 transition"
+            >
+              ▶ 지금 선택 가사 구간부터 재생
+            </button>
+
+            <div class="flex items-center justify-between gap-3 pt-2 border-t border-white/10">
+              <span class="text-xs font-semibold text-slate-200">광고회피기동장치</span>
+              <button
+                id="autoSyncSwitch"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 bg-emerald-500 transition-colors duration-200"
+              >
+                <span
+                  id="autoSyncKnob"
+                  class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow transition-transform duration-200"
+                ></span>
+              </button>
+            </div>
+
+            <!-- 눈 내리기 효과 ON/OFF -->
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-xs font-semibold text-slate-200">❄️ 눈 내리기 효과</span>
+              <button
+                id="snowSwitch"
+                type="button"
+                role="switch"
+                aria-checked="true"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border border-white/15 bg-sky-500 transition-colors duration-200"
+              >
+                <span
+                  id="snowKnob"
+                  class="pointer-events-none inline-block h-5 w-5 translate-x-5 rounded-full bg-white shadow transition-transform duration-200"
+                ></span>
+              </button>
+            </div>
+
+            <!-- 배경 사진 업로드 및 초기화 -->
+            <div class="flex items-center gap-2 pt-2 border-t border-white/10">
+              <input type="file" id="bgUploadInput" accept="image/*" class="hidden" />
+              <label
+                for="bgUploadInput"
+                class="flex-1 text-center cursor-pointer px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-100 transition"
+              >
+                🖼️ 배경 사진
+              </label>
+              <button
+                id="bgResetBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-xs font-semibold text-slate-300 transition"
+              >
+                ↺ 기본
+              </button>
+            </div>
+
+            <div class="pt-1">
+              <button
+                id="guideToggleBtn"
+                type="button"
+                aria-expanded="true"
+                class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-violet-100 transition"
+              >
+                <span>📖 사용법</span>
+                <span id="guideArrow" class="font-mono text-sm">▴</span>
+              </button>
+            </div>
+          </div>
+
+          <button
+            id="fullscreenBtn"
+            type="button"
+            aria-disabled="true"
+            class="w-full fullscreen-disabled-btn font-bold py-2.5 px-4 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-not-allowed"
+          >
+            <span id="fullscreenBtnIcon">⛶</span>
+            <span id="fullscreenBtnLabel">전체화면으로 보기</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main id="mainGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section id="videoSection" class="lg:col-span-5 glass-panel rounded-3xl p-5 space-y-4 transition-all duration-300">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            YouTube 영상 넣기
+          </h2>
+          <span id="playerStatus" class="text-xs text-slate-400">로딩 중...</span>
+        </div>
+
+        <div id="ytInputRow" class="flex gap-2">
+          <input
+            id="ytUrlInput"
+            type="text"
+            value="https://youtu.be/6Ycn9qZK09I?si=VRto2c6FhuX2w2SE"
+            placeholder="유튜브 링크 또는 11자리 영상 ID 붙여넣기"
+            class="w-full rounded-xl bg-black/35 border border-white/15 px-3 py-2.5 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+          />
+          <button
+            id="loadYtBtn"
+            type="button"
+            class="shrink-0 accent-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white hover:brightness-110 transition"
+          >
+            적용
+          </button>
+        </div>
+
+        <div id="ytPlayerWrapper" class="relative w-full aspect-video rounded-2xl overflow-hidden bg-black/75 border border-white/10">
+          <div id="ytPlayer" class="w-full h-full"></div>
+        </div>
+
+        <p id="ytHelperNote" class="text-[11px] text-slate-400 leading-relaxed">
+          ※ 링크 적용 시 자동 재생하지 않고 대기만 합니다. 가사를 클릭해도 재생되지 않으며, 오직 <strong>재생 버튼</strong>이나 <strong>타이머 대기</strong>에서만 시작됩니다.
+        </p>
+      </section>
+
+      <!-- 포커스(전체화면) 모드 전용 오른쪽 요약 박스 -->
+      <aside id="focusSummaryPanel" class="hidden flex-col justify-between gap-5 glass-panel rounded-3xl p-5 sm:p-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between border-b border-white/10 pb-3">
+            <span id="focusStatusBadge" class="inline-flex items-center gap-2 text-xs font-bold text-emerald-300">
+              <span id="focusStatusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span id="focusStatusText">자동재생 대기 중</span>
+            </span>
+            <span id="focusShortcutLabel" class="px-2 py-0.5 rounded-full bg-white/10 text-violet-200 text-xs font-semibold">🎆 새해</span>
+          </div>
+
+          <div id="focusCelebrationBox" class="hidden rounded-2xl p-4 border border-amber-300/50 bg-gradient-to-r from-violet-600/35 via-fuchsia-600/35 to-amber-500/35 text-center">
+            <p id="focusCelebrationTitle" class="hidden"></p>
+            <p id="focusCelebrationLyric" class="text-sm sm:text-base text-amber-200 font-bold leading-snug"></p>
+          </div>
+
+          <div class="space-y-1">
+            <div class="text-xs text-slate-400">현재 시각 / 목표 시각</div>
+            <div class="font-mono text-sm text-emerald-300 font-bold" id="focusLiveClock">--:--:--</div>
+            <div class="font-mono text-base sm:text-lg text-white font-bold" id="focusTargetTime">2027-01-01 00:00:00</div>
+          </div>
+
+          <div id="focusClockGrid" class="grid grid-cols-4 gap-2">
+            <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5 text-center">
+              <div id="focusDays" class="font-mono text-2xl sm:text-3xl font-bold text-white">00</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">일</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5 text-center">
+              <div id="focusHours" class="font-mono text-2xl sm:text-3xl font-bold text-white">00</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">시간</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5 text-center">
+              <div id="focusMins" class="font-mono text-2xl sm:text-3xl font-bold text-white">00</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">분</div>
+            </div>
+            <div class="rounded-2xl bg-black/35 border border-white/10 p-2.5 text-center">
+              <div id="focusSecs" class="font-mono text-2xl sm:text-3xl font-bold text-amber-300">00</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">초</div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-black/30 border border-white/10 p-4 space-y-2 text-xs sm:text-sm">
+            <div><span class="text-slate-400">🎵 선택 곡:</span> <strong id="focusSongTitle" class="text-white">heavy serenade (03:32)</strong></div>
+            <div><span class="text-slate-400">💬 선택 가사:</span> <strong id="focusLyricText" class="text-slate-100 leading-snug">커진 심장 소릴 들어봐 영원히 기억될 이 순간</strong></div>
+            <div><span class="text-slate-400">⏱️ 가사 시점:</span> <strong id="focusOffset" class="font-mono text-amber-300">148초 (02:28)</strong></div>
+            <div><span class="text-slate-400">🚀 미리 재생 시작:</span> <strong id="focusStartTime" class="font-mono text-emerald-300">23:57:32</strong></div>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <button
+            id="exitFocusBtn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs sm:text-sm font-bold text-white transition"
+          >
+            ↩ 원래 화면으로 돌아가기
+          </button>
+          <button
+            id="disarmFromFocusBtn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-xs sm:text-sm font-bold text-rose-200 transition"
+          >
+            ⏹ 자동재생 대기 해제
+          </button>
+        </div>
+      </aside>
+
+      <section id="lyricsSection" class="lg:col-span-7 glass-panel rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-white/10">
+          <div class="inline-flex p-1 rounded-2xl bg-black/35 border border-white/10 gap-1">
+            <button type="button" data-lyric-tab="lrclib" class="lyric-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition bg-white/15 text-white">
+              LRCLIB 가사 검색
+            </button>
+            <button type="button" data-lyric-tab="paste" class="lyric-tab-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">
+              스크립트 / LRC 붙여넣기
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-400">가사 클릭 = 시간만 선택 (재생 안 함)</span>
+        </div>
+
+        <div id="panelLrclib" class="space-y-3">
+          <div class="flex gap-2">
+            <input
+              id="lrcSearchInput"
+              type="text"
+              value="heavy serenade"
+              placeholder="노래 제목이나 가수 검색 (예: heavy serenade)"
+              class="w-full rounded-xl bg-black/35 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+            />
+            <button id="lrcSearchBtn" type="button" class="shrink-0 accent-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white hover:brightness-110 transition">
+              검색
+            </button>
+          </div>
+          <div id="lrcStatusMsg" class="text-xs text-slate-400 hidden"></div>
+          <div id="lrcResults" class="space-y-2 max-h-44 overflow-y-auto pr-1 hidden"></div>
+        </div>
+
+        <div id="panelPaste" class="space-y-3 hidden">
+          <textarea
+            id="pasteTextarea"
+            rows="4"
+            placeholder="PC 유튜브 [...더보기 → 스크립트 표시] 또는 LRC 가사를 붙여넣으세요.&#10;예) 02:28 원하는 가사 줄"
+            class="w-full rounded-2xl bg-black/35 border border-white/15 p-3 text-xs sm:text-sm font-mono text-white placeholder:text-slate-500 focus:outline-none focus:border-violet-400"
+          ></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span id="pasteStatusMsg" class="text-xs text-slate-400"></span>
+            <button id="parsePasteBtn" type="button" class="accent-btn px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white hover:brightness-110 transition">
+              변환하기
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-200">선택 가능한 가사 목록</h3>
+            <span id="lyricCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300">0줄</span>
+          </div>
+          <div id="lyricsContainer" class="space-y-2 max-h-[340px] overflow-y-auto pr-1"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 실시간 익명 댓글 · 대댓글 (Firebase Firestore) -->
+    <section id="commentsSection" class="glass-panel rounded-3xl p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">💬 실시간 댓글 · 대댓글</h2>
+          <p class="text-xs text-slate-400">로그인 없이 닉네임만으로 작성 가능하며, 새 글과 답글이 실시간으로 반영됩니다.</p>
+        </div>
+        <span id="commentCountBadge" class="text-xs px-2.5 py-1 rounded-full bg-white/10 text-emerald-300 font-mono">0개</span>
+      </div>
+
+      <div class="space-y-2.5">
+        <input
+          id="c-nick"
+          type="text"
+          maxlength="30"
+          placeholder="닉네임 (비우면 익명)"
+          class="w-full sm:w-64 rounded-xl bg-black/35 border border-white/15 px-3.5 py-2 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400"
+        />
+        <textarea
+          id="c-text"
+          rows="3"
+          maxlength="1000"
+          placeholder="댓글을 입력하세요 (즉시 등록됩니다)"
+          class="w-full rounded-2xl bg-black/35 border border-white/15 p-3 text-xs sm:text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-violet-400 resize-vertical"
+        ></textarea>
+        <div class="flex items-center justify-between gap-2">
+          <span id="c-status" class="text-xs text-slate-400"></span>
+          <button
+            id="c-submit"
+            type="button"
+            class="accent-btn px-5 py-2 rounded-xl text-xs sm:text-sm font-bold text-white hover:brightness-110 transition"
+          >
+            등록
+          </button>
+        </div>
+      </div>
+
+      <div id="c-list" class="space-y-3 pt-2"></div>
+    </section>
+
+    <footer class="pt-2 pb-4 text-center text-xs text-slate-400">
+      Made by <strong class="text-slate-200">Burnt Sweet Potato</strong> · v.1.0.0
+    </footer>
+  </div>
+
+  <div
+    id="guidePopover"
+    class="fixed z-[9999] w-[30rem] max-w-[calc(100vw-1rem)] max-h-[82vh] overflow-y-auto floating-popover rounded-3xl p-6 sm:p-7 space-y-4 text-base sm:text-lg text-slate-100"
+  >
+    <div class="flex items-center justify-between border-b border-white/15 pb-3">
+      <strong class="text-white text-lg sm:text-xl">📖 빠른 사용법</strong>
+      <button id="guideCloseBtn" type="button" class="text-slate-200 hover:text-white px-3 py-1 rounded-xl bg-white/10 text-base font-bold">✕</button>
+    </div>
+    <div class="space-y-1.5">
+      <p class="text-sm sm:text-base text-violet-200">
+        <a href="./guide.html" class="underline font-semibold text-amber-300 hover:text-amber-200">
+          자세한 설정법·MV 싱크 가이드 보기
+        </a>
+      </p>
+      <div class="space-y-1 text-lg sm:text-xl font-bold text-amber-200 leading-snug">
+        <p>😒크롬 혹은 사파리 사용을 권장합니다😒</p>
+        <p>😍MV보다는 음원이 가사 싱크가 잘 맞습니다!😍</p>
+      </div>
+    </div>
+    <ol class="space-y-3.5 list-decimal list-inside text-base sm:text-[17px] leading-relaxed text-slate-100">
+      <li>큰 시계나 단축키로 <strong class="text-white">목표 시각</strong>을 맞춥니다.</li>
+      <li>유튜브 링크를 넣고 <strong class="text-white">적용</strong>을 누릅니다.</li>
+      <li>LRCLIB 검색에서 영상과 시간이 같은 가사를 찾습니다.</li>
+      <li>가사 줄을 클릭하거나 가사 시점 ✎ 버튼으로 시간을 고릅니다.</li>
+      <li><strong class="text-emerald-300">자동재생 대기</strong>를 켜면(초록색) <span class="text-emerald-300 font-semibold">미리 재생 시작</span> 시각에 0:00부터 울립니다.</li>
+      <li>구간 확인은 <strong class="text-white">▶ 지금 선택 가사 구간부터 재생</strong>을 누르세요.</li>
+      <li>꼭 테스트하기를 통해 원하는 시간 설정이 잘 됐는지 확인하세요. 😊</li>
+    </ol>
+  </div>
+
+  <div id="customAlertModal" class="hidden fixed inset-0 z-[10000] flex items-center justify-center bg-black/65 backdrop-blur-sm p-4">
+    <div class="glass-panel w-full max-w-md rounded-3xl p-6 border border-amber-400/40 space-y-4">
+      <div class="flex items-center gap-2 text-amber-300 font-bold text-base">
+        <span>⚠️</span>
+        <h3 id="alertModalTitle">타이머 확인이 필요해요</h3>
+      </div>
+      <p id="alertModalMessage" class="text-sm text-slate-200 leading-relaxed"></p>
+      <div class="flex justify-end">
+        <button id="alertModalCloseBtn" type="button" class="accent-btn px-5 py-2 rounded-xl text-sm font-bold text-white">
+          확인
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    const DEFAULT_VIDEO_ID = '6Ycn9qZK09I';
+    const DEFAULT_TRACK_DURATION_SEC = 212;
+    const DEFAULT_LYRIC_SEC = 148; // 02:28
+    const PLAYBACK_LEAD_MS = 650; // 플레이어 초기 버퍼링/디코딩 지연 보정
+    const PRE_WARM_LEAD_MS = 100000; // 광고회피기동장치 ON 시 1분 40초 전 무음 예열
+    const DEFAULT_BG_CSS = 'radial-gradient(circle at 20% 20%, #1e1b4b 0%, #090d1f 55%, #03050d 100%)';
+
+    function trackEvent(eventName, params = {}) {
+      window.dataLayer = window.dataLayer || [];
+      window.dataLayer.push({ event: eventName, ...params });
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', eventName, params);
+      }
+    }
+
+    const DEFAULT_LYRICS = [
+      { time: 8, text: "We're blooming, yeah we're blooming, baby We're blooming, yeah we're blooming" },
+      { time: 14, text: "어린 맘속 헤매던 cosmos 터진 눈물 잃어버린 color" },
+      { time: 22, text: "But I'm with you, every day and night 모든 별을 안고서 keep dreamin'" },
+      { time: 29, text: "날 깨뜨려서 만들래 단 하나뿐인 bouquet Glassy serenade 서툴러도 뭐 어때?" },
+      { time: 37, text: "은하수 아래서 take my hands 시들지 않을 꿈에 널 데려가고 있잖아" },
+      { time: 45, text: "봄 지나 겨울 와도 다시 피어날 my heart" },
+      { time: 52, text: "커진 심장 소릴 들어봐 영원히 기억될 이 순간" },
+      { time: 59, text: "가사가 된 꽃잎들을 봐 이미 넌 불러본 멜로디 L O V E, right?" },
+      { time: 68, text: "L O V E, right?" },
+      { time: 69, text: "(I don't doubt it!) Be my, be my light! Be my, be my light!" },
+      { time: 73, text: "Now then We're blooming, yeah we're blooming, baby We're blooming, can you hug me?" },
+      { time: 81, text: "Hold up hold up, I can't breathe I'm ready ready to make it 하나의 숨결에 담기엔 널 향한 말들이 넘쳐" },
+      { time: 89, text: "너는 뭐랄까? 나를 웃게 하는 춤 매일 round n' round 서로 가득 채울 품 언제 어디까지나 깨고 싶지 않은 꿈 Gonna zoom zoom zoom On just you you you" },
+      { time: 96, text: "지구를 벗어나도 다시 피어날 my heart" },
+      { time: 103, text: "커진 심장 소릴 들어봐 영원히 기억될 이 순간" },
+      { time: 111, text: "가사가 된 꽃잎들을 봐 이미 넌 불러본 멜로디 L O V E, right?" },
+      { time: 120, text: "L O V E, right?" },
+      { time: 121, text: "(I don't doubt it!) Be my, be my light! Be my, be my light!" },
+      { time: 125, text: "Now then We're blooming, yeah we're blooming, baby We're blooming, can you hug me?" },
+      { time: 134, text: "Then I realize 모든 꽃말은 너야 (I'm sure, it's you)" },
+      { time: 141, text: "It's time to get you so I Run run run" },
+      { time: 148, text: "커진 심장 소릴 들어봐 영원히 기억될 이 순간" },
+      { time: 155, text: "가사가 된 우리들을 봐 이미 넌 불러본 멜로디 L O V E, right?" },
+      { time: 164, text: "L O V E, right?" },
+      { time: 165, text: "(I don't doubt it!) Be my, be my light! Be my, be my light!" },
+      { time: 169, text: "Now then We're blooming, yeah we're blooming, baby We're blooming, can you hug me?" },
+      { time: 178, text: "We're blooming, yeah we're blooming, baby We're blooming, can you hug me?" },
+    ];
+
+    let targetTimestampMs = new Date('2027-01-01T00:00:00+09:00').getTime();
+    let currentVideoId = DEFAULT_VIDEO_ID;
+    let pendingVideoId = DEFAULT_VIDEO_ID;
+    let lastAutoSearchedVideoId = DEFAULT_VIDEO_ID;
+    let currentSongTitle = 'heavy serenade (03:32)';
+    let parsedLyrics = DEFAULT_LYRICS.map((item) => ({ ...item }));
+    let selectedLyricIdx = parsedLyrics.findIndex((item) => item.time === DEFAULT_LYRIC_SEC);
+    if (selectedLyricIdx < 0) selectedLyricIdx = 0;
+    let selectedSec = DEFAULT_LYRIC_SEC;
+
+    let isArmed = false;
+    let autoSyncEnabled = true;
+    let snowEnabled = true;
+    let isFocusMode = false;
+    let hasPreWarmed = false;
+    let hasTriggeredPlay = false;
+    let hasCelebrated = false;
+
+    let lastAlertKey = '';
+    let lastAlertAt = 0;
+    let toastTimer = null;
+    let newYearHoldTimer = null;
+    let newYearHideTimer = null;
+    let customBgObjectUrl = '';
+
+    let ytPlayer = null;
+    let ytReady = false;
+    let ytInitializing = false;
+    let loadedVideoId = '';
+
+    /* ===== 눈 내리기 효과 ===== */
+    const snowCanvas = document.getElementById('snowCanvas');
+    const snowCtx = snowCanvas.getContext('2d');
+    let snowflakes = [];
+    let snowAnimId = null;
+
+    function resizeSnowCanvas() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+    }
+
+    function createSnowflakes(count = 45) {
+      snowflakes = Array.from({ length: count }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.4 + 1.1,
+        speedY: Math.random() * 0.9 + 0.45,
+        speedX: Math.random() * 0.5 - 0.25,
+        alpha: Math.random() * 0.55 + 0.25,
+      }));
+    }
+
+    function renderSnow() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      if (!snowEnabled) return;
+
+      for (const f of snowflakes) {
+        snowCtx.beginPath();
+        snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+        snowCtx.fill();
+
+        f.y += f.speedY;
+        f.x += f.speedX;
+        if (f.y > snowCanvas.height + 5) {
+          f.y = -5;
+          f.x = Math.random() * snowCanvas.width;
+        }
+        if (f.x > snowCanvas.width + 5) f.x = -5;
+        if (f.x < -5) f.x = snowCanvas.width + 5;
+      }
+      snowAnimId = requestAnimationFrame(renderSnow);
+    }
+
+    function updateSnowUI() {
+      const sw = document.getElementById('snowSwitch');
+      const knob = document.getElementById('snowKnob');
+      sw.setAttribute('aria-checked', String(snowEnabled));
+      sw.classList.toggle('bg-sky-500', snowEnabled);
+      sw.classList.toggle('bg-slate-600', !snowEnabled);
+      knob.classList.toggle('translate-x-5', snowEnabled);
+      knob.classList.toggle('translate-x-0.5', !snowEnabled);
+      snowCanvas.classList.toggle('hidden', !snowEnabled);
+
+      if (snowAnimId) {
+        cancelAnimationFrame(snowAnimId);
+        snowAnimId = null;
+      }
+      if (snowEnabled) {
+        renderSnow();
+      } else {
+        snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      }
+    }
+
+    document.getElementById('snowSwitch').addEventListener('click', () => {
+      snowEnabled = !snowEnabled;
+      updateSnowUI();
+    });
+
+    /* ===== 배경 사진 업로드 & 초기화 ===== */
+    document.getElementById('bgUploadInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (customBgObjectUrl) {
+        URL.revokeObjectURL(customBgObjectUrl);
+      }
+      customBgObjectUrl = URL.createObjectURL(file);
+      document.body.style.backgroundImage = `linear-gradient(rgba(3, 5, 13, 0.52), rgba(3, 5, 13, 0.62)), url("${customBgObjectUrl}")`;
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      document.body.style.backgroundAttachment = 'fixed';
+      const ext = (file.name.split('.').pop() || 'unknown').toLowerCase();
+      trackEvent('background_photo_change', {
+        action: 'upload',
+        file_ext: ext,
+        file_size_kb: Math.round(file.size / 1024),
+      });
+      showAutoDismissToast('배경 사진이 적용됐습니다!', 2400);
+    });
+
+    document.getElementById('bgResetBtn').addEventListener('click', () => {
+      if (customBgObjectUrl) {
+        URL.revokeObjectURL(customBgObjectUrl);
+        customBgObjectUrl = '';
+      }
+      document.getElementById('bgUploadInput').value = '';
+      document.body.style.backgroundImage = DEFAULT_BG_CSS;
+      trackEvent('background_photo_change', { action: 'reset' });
+      showAutoDismissToast('기본 배경으로 돌아왔습니다.', 2200);
+    });
+
+    /* ===== 기본 유틸 ===== */
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function toLocalInputString(ms) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatHMS(ms) {
+      const d = new Date(ms);
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(s / 60);
+      const rem = s - mins * 60;
+      const wholeSec = Math.floor(rem);
+      const centi = Math.round((rem - wholeSec) * 100);
+      if (centi > 0) {
+        const adjSec = centi === 100 ? wholeSec + 1 : wholeSec;
+        const adjCenti = centi === 100 ? 0 : centi;
+        return `${pad(mins)}:${pad(adjSec)}.${pad(adjCenti)}`;
+      }
+      return `${pad(mins)}:${pad(wholeSec)}`;
+    }
+
+    function parseOffsetInput(raw) {
+      const trimmed = (raw || '').trim();
+      if (!trimmed) return null;
+      if (/^\d+(\.\d+)?$/.test(trimmed)) {
+        return Math.max(0, Number(trimmed));
+      }
+      const parts = trimmed.split(':');
+      if (parts.length === 2) {
+        const mins = Number(parts[0]);
+        const secs = Number(parts[1]);
+        if (!Number.isFinite(mins) || !Number.isFinite(secs) || mins < 0 || secs < 0) return null;
+        return Math.max(0, mins * 60 + secs);
+      }
+      if (parts.length === 3) {
+        const mins = Number(parts[0]);
+        const secs = Number(parts[1]);
+        const frac = Number('0.' + parts[2].replace(/\D/g, ''));
+        if (!Number.isFinite(mins) || !Number.isFinite(secs) || mins < 0 || secs < 0) return null;
+        return Math.max(0, mins * 60 + secs + (Number.isFinite(frac) ? frac : 0));
+      }
+      return null;
+    }
+
+    function formatDateTimeKorean(ms) {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${formatHMS(ms)}`;
+    }
+
+    function isNewYearTarget() {
+      const label = (document.getElementById('shortcutLabel').textContent || '').trim();
+      if (label.includes('새해')) return true;
+      const d = new Date(targetTimestampMs);
+      return d.getMonth() === 0 && d.getDate() === 1 && d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0;
+    }
+
+    function positionNewYearGreeting() {
+      const el = document.getElementById('newYearGreetingPopup');
+      if (el.classList.contains('hidden')) return;
+
+      const anchor = isFocusMode
+        ? document.getElementById('focusClockGrid')
+        : document.getElementById('bigClockBox');
+      if (!anchor) return;
+
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.min(Math.max(16, rect.left + rect.width / 2), window.innerWidth - 16);
+      const top = Math.min(rect.bottom + 12, window.innerHeight - el.offsetHeight - 16);
+      el.style.left = `${left}px`;
+      el.style.top = `${Math.max(12, top)}px`;
+    }
+
+    function showNewYearGreeting() {
+      const el = document.getElementById('newYearGreetingPopup');
+      if (newYearHoldTimer) clearTimeout(newYearHoldTimer);
+      if (newYearHideTimer) clearTimeout(newYearHideTimer);
+
+      el.classList.remove('hidden', 'opacity-0');
+      el.classList.add('opacity-100');
+      positionNewYearGreeting();
+
+      newYearHoldTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+        newYearHideTimer = setTimeout(() => el.classList.add('hidden'), 800);
+      }, 2000);
+    }
+
+    function hideNewYearGreetingImmediate() {
+      const el = document.getElementById('newYearGreetingPopup');
+      if (newYearHoldTimer) clearTimeout(newYearHoldTimer);
+      if (newYearHideTimer) clearTimeout(newYearHideTimer);
+      el.classList.remove('opacity-100');
+      el.classList.add('opacity-0', 'hidden');
+    }
+
+    function positionAutoplayNotice() {
+      const notice = document.getElementById('autoplayNotice');
+      if (notice.classList.contains('hidden')) return;
+
+      const noticeWidth = Math.min(352, window.innerWidth - 24);
+      notice.style.width = `${noticeWidth}px`;
+
+      if (isFocusMode) {
+        const panel = document.getElementById('focusSummaryPanel');
+        const rect = panel.getBoundingClientRect();
+        const left = Math.min(Math.max(12, rect.left + (rect.width - noticeWidth) / 2), window.innerWidth - noticeWidth - 12);
+        const top = Math.max(12, rect.top - notice.offsetHeight - 10);
+        notice.style.left = `${left}px`;
+        notice.style.top = `${top}px`;
+      } else {
+        const btn = document.getElementById('testTimerBtn');
+        const rect = btn.getBoundingClientRect();
+        const left = Math.min(Math.max(12, rect.left), window.innerWidth - noticeWidth - 12);
+        const top = Math.max(12, rect.top - notice.offsetHeight - 10);
+        notice.style.left = `${left}px`;
+        notice.style.top = `${top}px`;
+      }
+    }
+
+    function showAutoplayNotice() {
+      const notice = document.getElementById('autoplayNotice');
+      notice.classList.remove('hidden');
+      positionAutoplayNotice();
+    }
+
+    function hideAutoplayNotice() {
+      document.getElementById('autoplayNotice').classList.add('hidden');
+    }
+
+    function showAutoDismissToast(message, durationMs = 4200) {
+      const popup = document.getElementById('testToastPopup');
+      const textEl = document.getElementById('testToastText');
+      textEl.textContent = message;
+      popup.classList.remove('hidden', 'opacity-0');
+      popup.classList.add('opacity-100');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        popup.classList.remove('opacity-100');
+        popup.classList.add('opacity-0');
+        setTimeout(() => popup.classList.add('hidden'), 300);
+      }, durationMs);
+    }
+
+    function updateAutoSyncSwitchUI() {
+      const sw = document.getElementById('autoSyncSwitch');
+      const knob = document.getElementById('autoSyncKnob');
+      sw.setAttribute('aria-checked', String(autoSyncEnabled));
+      sw.classList.toggle('bg-emerald-500', autoSyncEnabled);
+      sw.classList.toggle('bg-slate-600', !autoSyncEnabled);
+      knob.classList.toggle('translate-x-5', autoSyncEnabled);
+      knob.classList.toggle('translate-x-0.5', !autoSyncEnabled);
+    }
+
+    function setFocusMode(enabled) {
+      isFocusMode = Boolean(enabled);
+      document.body.classList.toggle('focus-mode', isFocusMode);
+      updateFullscreenButtonUI();
+      setTimeout(() => {
+        positionAutoplayNotice();
+        positionNewYearGreeting();
+      }, 50);
+    }
+
+    function resetFocusStatusUI() {
+      document.getElementById('focusCelebrationBox').classList.add('hidden');
+      const badge = document.getElementById('focusStatusBadge');
+      const dot = document.getElementById('focusStatusDot');
+      const text = document.getElementById('focusStatusText');
+      badge.className = 'inline-flex items-center gap-2 text-xs font-bold text-emerald-300';
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+      text.textContent = '자동재생 대기 중';
+    }
+
+    function updateFullscreenButtonUI() {
+      const fsBtn = document.getElementById('fullscreenBtn');
+      const fsLabel = document.getElementById('fullscreenBtnLabel');
+
+      fsBtn.classList.remove('fullscreen-ready-btn', 'fullscreen-disabled-btn');
+      if (isArmed || isFocusMode) {
+        fsBtn.classList.add('fullscreen-ready-btn', 'hover:brightness-110', 'active:scale-[0.99]', 'cursor-pointer');
+        fsBtn.classList.remove('cursor-not-allowed');
+        fsBtn.setAttribute('aria-disabled', 'false');
+        fsLabel.textContent = isFocusMode ? '원래 화면으로 돌아가기' : '전체화면으로 보기';
+      } else {
+        fsBtn.classList.add('fullscreen-disabled-btn', 'cursor-not-allowed');
+        fsBtn.classList.remove('hover:brightness-110', 'active:scale-[0.99]', 'cursor-pointer');
+        fsBtn.setAttribute('aria-disabled', 'true');
+        fsLabel.textContent = '전체화면으로 보기';
+      }
+    }
+
+    function updateArmButtonUI({ keepFocus = false } = {}) {
+      const btn = document.getElementById('armBtn');
+      const icon = document.getElementById('armBtnIcon');
+      const label = document.getElementById('armBtnLabel');
+
+      btn.classList.remove('arm-ready-btn', 'arm-setup-btn');
+      if (isArmed) {
+        btn.classList.add('arm-ready-btn');
+        icon.textContent = '🟢';
+        label.textContent = '자동재생 대기 중 (해제하려면 클릭)';
+        resetFocusStatusUI();
+      } else {
+        btn.classList.add('arm-setup-btn');
+        icon.textContent = '🔴';
+        label.textContent = '설정 중 (클릭하여 자동재생 켜기)';
+        if (isFocusMode && !keepFocus) {
+          setFocusMode(false);
+        }
+      }
+      updateFullscreenButtonUI();
+    }
+
+    const guideToggleBtn = document.getElementById('guideToggleBtn');
+    const guidePopover = document.getElementById('guidePopover');
+    const guideArrow = document.getElementById('guideArrow');
+    const guideCloseBtn = document.getElementById('guideCloseBtn');
+
+    function positionGuidePopover() {
+      const rect = guideToggleBtn.getBoundingClientRect();
+      const width = Math.min(480, window.innerWidth - 16);
+      const left = Math.min(
+        Math.max(8, rect.right - width),
+        window.innerWidth - width - 8
+      );
+      const top = Math.min(rect.bottom + 8, window.innerHeight - 280);
+      guidePopover.style.width = `${width}px`;
+      guidePopover.style.left = `${left}px`;
+      guidePopover.style.top = `${Math.max(8, top)}px`;
+    }
+
+    function setGuideOpen(open) {
+      if (open) positionGuidePopover();
+      guidePopover.classList.toggle('hidden', !open);
+      guideToggleBtn.setAttribute('aria-expanded', String(open));
+      guideArrow.textContent = open ? '▴' : '▾';
+    }
+
+    guideToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setGuideOpen(guidePopover.classList.contains('hidden'));
+    });
+    guideCloseBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setGuideOpen(false);
+    });
+    window.addEventListener('resize', () => {
+      resizeSnowCanvas();
+      if (!guidePopover.classList.contains('hidden')) positionGuidePopover();
+      positionAutoplayNotice();
+      positionNewYearGreeting();
+    });
+    window.addEventListener('scroll', () => {
+      if (!guidePopover.classList.contains('hidden')) positionGuidePopover();
+      positionAutoplayNotice();
+      positionNewYearGreeting();
+    }, { passive: true });
+    document.addEventListener('click', (e) => {
+      if (!guidePopover.classList.contains('hidden') && !guidePopover.contains(e.target) && !guideToggleBtn.contains(e.target)) {
+        setGuideOpen(false);
+      }
+    });
+
+    function showAlertModal(title, message, key = '') {
+      const now = Date.now();
+      const alertKey = key || `${title}:${message}`;
+      if (alertKey === lastAlertKey && now - lastAlertAt < 6000) return;
+      lastAlertKey = alertKey;
+      lastAlertAt = now;
+
+      document.getElementById('alertModalTitle').textContent = title;
+      document.getElementById('alertModalMessage').textContent = message;
+      document.getElementById('customAlertModal').classList.remove('hidden');
+    }
+
+    document.getElementById('alertModalCloseBtn').addEventListener('click', () => {
+      document.getElementById('customAlertModal').classList.add('hidden');
+    });
+
+    document.getElementById('autoSyncSwitch').addEventListener('click', () => {
+      autoSyncEnabled = !autoSyncEnabled;
+      updateAutoSyncSwitchUI();
+      showAutoDismissToast(autoSyncEnabled ? '광고회피기동장치 ON (1분 40초 전 무음 예열)' : '광고회피기동장치 OFF', 2400);
+    });
+
+    document.getElementById('fullscreenBtn').addEventListener('click', () => {
+      if (!isArmed && !isFocusMode) {
+        showAlertModal('전체화면 안내', '설정 중에는 전체화면이 불가능합니다.', 'fs-setup-blocked');
+        return;
+      }
+      setFocusMode(!isFocusMode);
+    });
+
+    document.getElementById('exitFocusBtn').addEventListener('click', () => {
+      setFocusMode(false);
+    });
+
+    document.getElementById('disarmFromFocusBtn').addEventListener('click', () => {
+      isArmed = false;
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      setFocusMode(false);
+      updateArmButtonUI();
+    });
+
+    function extractYouTubeId(input) {
+      const trimmed = (input || '').trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      try {
+        const url = new URL(trimmed);
+        if (url.hostname.includes('youtu.be')) return url.pathname.replace('/', '').slice(0, 11);
+        if (url.searchParams.get('v')) return url.searchParams.get('v').slice(0, 11);
+        const parts = url.pathname.split('/').filter(Boolean);
+        for (const key of ['embed', 'shorts', 'live']) {
+          const idx = parts.indexOf(key);
+          if (idx !== -1 && parts[idx + 1]) return parts[idx + 1].slice(0, 11);
+        }
+      } catch (e) {
+        return null;
+      }
+      return null;
+    }
+
+    function cleanYouTubeTitleForLrc(rawTitle) {
+      return (rawTitle || '')
+        .replace(/\[[^\]]*\]|\([^)]*\)/g, ' ')
+        .replace(/\b(official|mv|m\/v|lyrics|lyric|audio|ver\.?|version|hd|4k|live|color coded)\b/gi, ' ')
+        .replace(/['"“”‘’|·/]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function syncTitleToLrclib(force = false) {
+      if (!ytReady || !ytPlayer || typeof ytPlayer.getVideoData !== 'function') return;
+      if (!force && lastAutoSearchedVideoId === currentVideoId) return;
+      const info = ytPlayer.getVideoData();
+      const cleaned = cleanYouTubeTitleForLrc(info && info.title);
+      if (!cleaned) return;
+
+      lastAutoSearchedVideoId = currentVideoId;
+      document.getElementById('lrcSearchInput').value = cleaned;
+      searchLRCLIB(cleaned, { autoSelectPreset: false });
+    }
+
+    function parseSyncedText(rawText) {
+      const lines = rawText.replace(/\r/g, '').split('\n');
+      const result = [];
+      const lrcRegex = /^\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]\s*(.*)$/;
+      const ytInlineRegex = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s+(.+)$/;
+      const ytOnlyTimeRegex = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/;
+      const ytTranscriptDupRegex = /^(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\d+분(?:\s*\d+초)?|\d+초)\s*(.+)$/;
+      let pendingTime = null;
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+
+        const dupMatch = line.match(ytTranscriptDupRegex);
+        if (dupMatch) {
+          const totalSec = dupMatch[3] !== undefined
+            ? parseInt(dupMatch[1], 10) * 3600 + parseInt(dupMatch[2], 10) * 60 + parseInt(dupMatch[3], 10)
+            : parseInt(dupMatch[1], 10) * 60 + parseInt(dupMatch[2], 10);
+          result.push({ time: totalSec, text: dupMatch[4].trim() });
+          pendingTime = null;
+          continue;
+        }
+
+        const lrcMatch = line.match(lrcRegex);
+        if (lrcMatch) {
+          const min = parseInt(lrcMatch[1], 10);
+          const sec = parseInt(lrcMatch[2], 10);
+          const frac = lrcMatch[3] ? parseFloat('0.' + lrcMatch[3]) : 0;
+          const text = lrcMatch[4].trim();
+          if (text) result.push({ time: Number((min * 60 + sec + frac).toFixed(2)), text });
+          pendingTime = null;
+          continue;
+        }
+
+        const inlineMatch = line.match(ytInlineRegex);
+        if (inlineMatch) {
+          const totalSec = inlineMatch[3] !== undefined
+            ? parseInt(inlineMatch[1], 10) * 3600 + parseInt(inlineMatch[2], 10) * 60 + parseInt(inlineMatch[3], 10)
+            : parseInt(inlineMatch[1], 10) * 60 + parseInt(inlineMatch[2], 10);
+          result.push({ time: totalSec, text: inlineMatch[4].trim() });
+          pendingTime = null;
+          continue;
+        }
+
+        const onlyTimeMatch = line.match(ytOnlyTimeRegex);
+        if (onlyTimeMatch) {
+          pendingTime = onlyTimeMatch[3] !== undefined
+            ? parseInt(onlyTimeMatch[1], 10) * 3600 + parseInt(onlyTimeMatch[2], 10) * 60 + parseInt(onlyTimeMatch[3], 10)
+            : parseInt(onlyTimeMatch[1], 10) * 60 + parseInt(onlyTimeMatch[2], 10);
+          continue;
+        }
+
+        if (pendingTime !== null) {
+          result.push({ time: pendingTime, text: line });
+          pendingTime = null;
+        }
+      }
+      return result.sort((a, b) => a.time - b.time);
+    }
+
+    function ensurePlayerHostElement() {
+      const wrapper = document.getElementById('ytPlayerWrapper');
+      if (!wrapper) return null;
+      let host = document.getElementById('ytPlayer');
+      if (!host) {
+        host = document.createElement('div');
+        host.id = 'ytPlayer';
+        host.className = 'w-full h-full';
+        wrapper.innerHTML = '';
+        wrapper.appendChild(host);
+      }
+      return host;
+    }
+
+    function initYouTubePlayer() {
+      if (!window.YT || typeof window.YT.Player !== 'function') return;
+      if (ytInitializing) return;
+      if (ytPlayer && ytReady) return;
+
+      ytInitializing = true;
+      try {
+        if (ytPlayer && typeof ytPlayer.destroy === 'function') {
+          ytPlayer.destroy();
+          ytPlayer = null;
+        }
+      } catch (e) {}
+
+      ensurePlayerHostElement();
+      ytReady = false;
+      loadedVideoId = '';
+
+      ytPlayer = new YT.Player('ytPlayer', {
+        videoId: pendingVideoId || currentVideoId || DEFAULT_VIDEO_ID,
+        playerVars: {
+          enablejsapi: 1,
+          playsinline: 1,
+          fs: 1,
+          rel: 0,
+          modestbranding: 1,
+        },
+        events: {
+          onReady: () => {
+            ytReady = true;
+            ytInitializing = false;
+            const iframe = ytPlayer.getIframe && ytPlayer.getIframe();
+            if (iframe) {
+              iframe.setAttribute('allowfullscreen', '');
+              iframe.setAttribute('webkitallowfullscreen', '');
+              iframe.setAttribute('allow', 'autoplay; encrypted-media; fullscreen; picture-in-picture');
+            }
+            const targetId = pendingVideoId || currentVideoId || DEFAULT_VIDEO_ID;
+            loadedVideoId = DEFAULT_VIDEO_ID;
+            if (targetId && targetId !== DEFAULT_VIDEO_ID) {
+              ytPlayer.cueVideoById({ videoId: targetId, startSeconds: 0 });
+              loadedVideoId = targetId;
+            }
+            document.getElementById('playerStatus').textContent = '영상 준비됨 (재생 대기)';
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.CUED && currentVideoId !== DEFAULT_VIDEO_ID) {
+              syncTitleToLrclib(false);
+            }
+          },
+          onError: (e) => {
+            ytInitializing = false;
+            document.getElementById('playerStatus').textContent = `재생 오류(${e.data}) - 다른 영상 시도`;
+          },
+        },
+      });
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      initYouTubePlayer();
+    };
+
+    const ytFallbackTimer = setInterval(() => {
+      if (ytReady) {
+        clearInterval(ytFallbackTimer);
+        return;
+      }
+      initYouTubePlayer();
+    }, 600);
+    setTimeout(() => clearInterval(ytFallbackTimer), 15000);
+
+    function tryUnmuteWithCheck() {
+      try {
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(100);
+        ytPlayer.unMute();
+      } catch (e) {}
+
+      setTimeout(() => {
+        try {
+          const mutedNow = typeof ytPlayer.isMuted === 'function' ? ytPlayer.isMuted() : false;
+          const volNow = typeof ytPlayer.getVolume === 'function' ? ytPlayer.getVolume() : 100;
+          if (mutedNow || volNow === 0) {
+            showAutoplayNotice();
+          } else {
+            hideAutoplayNotice();
+          }
+        } catch (e) {}
+      }, 350);
+    }
+
+    function triggerPreWarmSilent() {
+      if (!ytReady || !ytPlayer || !currentVideoId) return;
+      try {
+        ytPlayer.mute();
+        if (loadedVideoId !== currentVideoId) {
+          ytPlayer.loadVideoById({ videoId: currentVideoId, startSeconds: 0 });
+          loadedVideoId = currentVideoId;
+        } else {
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+        }
+        showAutoDismissToast('광고제거를 위해 백그라운드 재생중입니다', 4500);
+      } catch (e) {}
+    }
+
+    function triggerAutoPlayFromZero() {
+      if (!ytReady || !ytPlayer || !currentVideoId) {
+        document.getElementById('playerStatus').textContent = '영상 미적용 - 링크를 먼저 적용하세요';
+        showAlertModal('영상이 아직 없어요', '유튜브 링크를 넣고 [적용]을 먼저 눌러주세요.', 'no-video');
+        return;
+      }
+
+      const canReuseSession = loadedVideoId === currentVideoId && hasPreWarmed;
+      if (canReuseSession) {
+        try {
+          ytPlayer.seekTo(0, true);
+          ytPlayer.playVideo();
+        } catch (e) {}
+      } else {
+        ytPlayer.loadVideoById({ videoId: currentVideoId, startSeconds: 0 });
+        loadedVideoId = currentVideoId;
+      }
+
+      tryUnmuteWithCheck();
+    }
+
+    function playAtSelectedSecManual() {
+      if (!ytReady || !ytPlayer || !currentVideoId) {
+        showAlertModal('영상이 아직 없어요', '먼저 유튜브 링크를 넣고 [적용]을 눌러주세요.', 'manual-no-video');
+        return;
+      }
+      const targetSec = Math.max(0, selectedSec);
+      if (loadedVideoId === currentVideoId) {
+        ytPlayer.seekTo(targetSec, true);
+        ytPlayer.playVideo();
+      } else {
+        ytPlayer.loadVideoById({ videoId: currentVideoId, startSeconds: targetSec });
+        loadedVideoId = currentVideoId;
+      }
+      tryUnmuteWithCheck();
+    }
+
+    function renderLyrics() {
+      const container = document.getElementById('lyricsContainer');
+      document.getElementById('lyricCountBadge').textContent = `${parsedLyrics.length}줄`;
+      container.innerHTML = '';
+
+      if (parsedLyrics.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-black/25 border border-white/10 p-6 text-center text-xs text-slate-400">표시할 가사가 없습니다.</div>`;
+        return;
+      }
+
+      parsedLyrics.forEach((item, idx) => {
+        const isActive = idx === selectedLyricIdx;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `w-full text-left rounded-2xl p-3 border transition flex items-center justify-between gap-3 ${
+          isActive ? 'bg-white/15 accent-border' : 'bg-black/25 border-white/10 hover:bg-white/10'
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="font-mono text-xs font-bold px-2 py-1 rounded-lg ${isActive ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200'} shrink-0">
+              ${formatMMSS(isActive ? selectedSec : item.time)}
+            </span>
+            <span class="text-sm ${isActive ? 'font-bold text-white' : 'text-slate-300'} leading-snug">${item.text}</span>
+          </div>
+          ${isActive ? '<span class="text-[11px] font-bold text-amber-300 shrink-0">선택됨</span>' : ''}
+        `;
+        btn.addEventListener('click', () => {
+          selectedLyricIdx = idx;
+          selectedSec = item.time;
+          document.getElementById('customOffsetInput').value = formatMMSS(selectedSec);
+          hasPreWarmed = false;
+          hasTriggeredPlay = false;
+          renderLyrics();
+          updateSummary();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function updateSummary() {
+      const lyricText = selectedLyricIdx >= 0 && parsedLyrics[selectedLyricIdx]
+        ? parsedLyrics[selectedLyricIdx].text
+        : '오른쪽에서 가사 줄을 선택해 주세요';
+      const targetStr = formatDateTimeKorean(targetTimestampMs);
+      const offsetStr = `${selectedSec}초 (${formatMMSS(selectedSec)})`;
+      const startStr = formatHMS(targetTimestampMs - selectedSec * 1000);
+      const shortcutText = document.getElementById('shortcutLabel').textContent;
+
+      document.getElementById('selectedSongSummary').textContent = currentSongTitle;
+      document.getElementById('offsetReadout').textContent = offsetStr;
+      document.getElementById('selectedLyricSummary').textContent = lyricText;
+      document.getElementById('targetTimeDisplay').textContent = targetStr;
+      document.getElementById('songStartTimeDisplay').textContent = startStr;
+
+      document.getElementById('focusShortcutLabel').textContent = shortcutText;
+      document.getElementById('focusTargetTime').textContent = targetStr;
+      document.getElementById('focusSongTitle').textContent = currentSongTitle;
+      document.getElementById('focusLyricText').textContent = lyricText;
+      document.getElementById('focusOffset').textContent = offsetStr;
+      document.getElementById('focusStartTime').textContent = startStr;
+    }
+
+    function applyLrclibTrack(item, { fixedSec = null } = {}) {
+      const lines = parseSyncedText(item.syncedLyrics);
+      if (lines.length === 0) return;
+      const durText = item.duration ? ` (${formatMMSS(item.duration)})` : '';
+      currentSongTitle = `${item.artistName ? item.artistName + ' - ' : ''}${item.trackName || '제목 없음'}${durText}`.trim();
+      parsedLyrics = lines;
+
+      let chosenIdx = 0;
+      if (typeof fixedSec === 'number') {
+        let bestDiff = Infinity;
+        lines.forEach((line, idx) => {
+          const diff = Math.abs(line.time - fixedSec);
+          if (diff < bestDiff) {
+            bestDiff = diff;
+            chosenIdx = idx;
+          }
+        });
+        selectedSec = fixedSec;
+      } else {
+        selectedSec = lines[0].time;
+      }
+
+      selectedLyricIdx = chosenIdx;
+      document.getElementById('customOffsetInput').value = formatMMSS(selectedSec);
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      renderLyrics();
+      updateSummary();
+    }
+
+    async function searchLRCLIB(query, { autoSelectPreset = false } = {}) {
+      const statusEl = document.getElementById('lrcStatusMsg');
+      const resultsEl = document.getElementById('lrcResults');
+      const q = (query || '').trim();
+      if (!q) return;
+
+      statusEl.textContent = `"${q}" LRCLIB 싱크 가사 검색 중...`;
+      statusEl.className = 'text-xs text-slate-300';
+      statusEl.classList.remove('hidden');
+      resultsEl.innerHTML = '';
+      resultsEl.classList.add('hidden');
+
+      try {
+        const res = await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        const syncedList = (Array.isArray(data) ? data : []).filter((item) => item.syncedLyrics);
+
+        if (syncedList.length === 0) {
+          statusEl.textContent = '일치하는 싱크 가사가 없습니다. 검색어를 줄이거나 "스크립트 / LRC 붙여넣기" 탭을 이용해 보세요.';
+          statusEl.className = 'text-xs text-amber-300';
+          trackEvent('lrclib_search', { query_length: q.length, result_count: 0 });
+          return;
+        }
+
+        statusEl.textContent = `${syncedList.length}곡을 찾았습니다. 클릭하면 가사만 불러옵니다.`;
+        statusEl.className = 'text-xs text-emerald-300';
+        resultsEl.classList.remove('hidden');
+        trackEvent('lrclib_search', { query_length: q.length, result_count: syncedList.length });
+
+        syncedList.slice(0, 12).forEach((item) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left rounded-xl bg-black/30 hover:bg-white/10 border border-white/10 px-3.5 py-2.5 transition flex items-center justify-between gap-2';
+          btn.innerHTML = `
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${item.trackName || '제목 없음'}</div>
+              <div class="text-xs text-slate-400 truncate">${item.artistName || '아티스트 미상'}</div>
+            </div>
+            <span class="text-xs font-mono text-amber-300 shrink-0">${item.duration ? formatMMSS(item.duration) : ''}</span>
+          `;
+          btn.addEventListener('click', () => applyLrclibTrack(item));
+          resultsEl.appendChild(btn);
+        });
+
+        if (autoSelectPreset) {
+          const matchedDuration = syncedList.reduce((best, item) => {
+            if (!item.duration) return best;
+            const diff = Math.abs(Math.round(item.duration) - DEFAULT_TRACK_DURATION_SEC);
+            if (!best || diff < best.diff) return { item, diff };
+            return best;
+          }, null);
+          const chosen = matchedDuration ? matchedDuration.item : syncedList[0];
+          applyLrclibTrack(chosen, { fixedSec: DEFAULT_LYRIC_SEC });
+        }
+      } catch (e) {
+        statusEl.textContent = '검색 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.';
+        statusEl.className = 'text-xs text-rose-300';
+      }
+    }
+
+    function setTarget(ms, labelText) {
+      targetTimestampMs = ms;
+      document.getElementById('customDateTime').value = toLocalInputString(ms);
+      document.getElementById('shortcutLabel').textContent = labelText;
+      document.getElementById('celebrationBanner').classList.add('hidden');
+      hideNewYearGreetingImmediate();
+      resetFocusStatusUI();
+      hasCelebrated = false;
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      updateSummary();
+    }
+
+    function computeTestTargetMs(nowMs, lyricSec) {
+      const shiftedMs = nowMs + Math.max(0, Number(lyricSec) || 0) * 1000;
+      const d = new Date(shiftedMs);
+      const hasRemainder = d.getSeconds() !== 0 || d.getMilliseconds() !== 0;
+      d.setSeconds(0, 0);
+      if (hasRemainder) {
+        d.setMinutes(d.getMinutes() + 1);
+      }
+      return d.getTime();
+    }
+
+    function tick() {
+      const now = Date.now();
+      const nowHMS = formatHMS(now);
+      document.getElementById('liveClockDisplay').textContent = nowHMS;
+      document.getElementById('focusLiveClock').textContent = nowHMS;
+
+      const diffMs = targetTimestampMs - now;
+      const songStartMs = targetTimestampMs - selectedSec * 1000 - PLAYBACK_LEAD_MS;
+      const preWarmMs = songStartMs - PRE_WARM_LEAD_MS;
+
+      const clamped = Math.max(0, diffMs);
+      const totalSecs = Math.floor(clamped / 1000);
+      const dd = pad(Math.floor(totalSecs / 86400));
+      const hh = pad(Math.floor((totalSecs % 86400) / 3600));
+      const mm = pad(Math.floor((totalSecs % 3600) / 60));
+      const ss = pad(totalSecs % 60);
+
+      document.getElementById('cdDays').textContent = dd;
+      document.getElementById('cdHours').textContent = hh;
+      document.getElementById('cdMins').textContent = mm;
+      document.getElementById('cdSecs').textContent = ss;
+
+      document.getElementById('focusDays').textContent = dd;
+      document.getElementById('focusHours').textContent = hh;
+      document.getElementById('focusMins').textContent = mm;
+      document.getElementById('focusSecs').textContent = ss;
+
+      if (isArmed && autoSyncEnabled && !hasPreWarmed && currentVideoId && targetTimestampMs > now && now >= preWarmMs && now < songStartMs) {
+        hasPreWarmed = true;
+        triggerPreWarmSilent();
+      }
+
+      if (isArmed && !hasTriggeredPlay) {
+        if (!currentVideoId) {
+          hasTriggeredPlay = true;
+          showAlertModal('영상이 아직 없어요', '유튜브 링크를 넣고 [적용]을 먼저 눌러주세요.', 'no-video');
+        } else if (targetTimestampMs <= now) {
+          hasTriggeredPlay = true;
+          showAlertModal(
+            '목표 시각이 이미 지났어요',
+            '설정한 목표 시각이 현재 시각보다 과거입니다. 단축키나 시계 클릭으로 미래 시각을 다시 지정해 주세요.',
+            `past-target-${targetTimestampMs}`
+          );
+        } else if (songStartMs < now - 1500) {
+          hasTriggeredPlay = true;
+          showAlertModal(
+            '시작 시각이 이미 지났어요',
+            `선택한 가사(${formatMMSS(selectedSec)}) 기준 미리 재생 시작 시각이 현재보다 빠릅니다. [테스트하기]를 누르거나 앞쪽 가사를 선택해 주세요.`,
+            `past-start-${targetTimestampMs}-${selectedSec}`
+          );
+        } else if (now >= songStartMs) {
+          hasTriggeredPlay = true;
+          triggerAutoPlayFromZero();
+        }
+      }
+
+      if (diffMs <= 0 && !hasCelebrated) {
+        hasCelebrated = true;
+        const lyricTxt = selectedLyricIdx >= 0 && parsedLyrics[selectedLyricIdx]
+          ? `♪ "${parsedLyrics[selectedLyricIdx].text}"`
+          : '';
+
+        document.getElementById('celebrationTitle').textContent = '';
+        document.getElementById('celebrationTitle').classList.add('hidden');
+        document.getElementById('celebrationLyric').textContent = lyricTxt;
+        document.getElementById('celebrationBanner').classList.remove('hidden');
+
+        document.getElementById('focusCelebrationTitle').textContent = '';
+        document.getElementById('focusCelebrationTitle').classList.add('hidden');
+        document.getElementById('focusCelebrationLyric').textContent = lyricTxt;
+        document.getElementById('focusCelebrationBox').classList.remove('hidden');
+        document.getElementById('focusStatusBadge').className = 'inline-flex items-center gap-2 text-xs font-bold text-amber-300';
+        document.getElementById('focusStatusDot').className = 'w-2.5 h-2.5 rounded-full bg-amber-300';
+        document.getElementById('focusStatusText').textContent = '🎉 목표 시각 도달!';
+
+        if (isNewYearTarget()) {
+          showNewYearGreeting();
+        }
+        if (isArmed) {
+          isArmed = false;
+          updateArmButtonUI({ keepFocus: true });
+        }
+      }
+    }
+
+    function openEditor() {
+      document.getElementById('customDateTime').value = toLocalInputString(targetTimestampMs);
+      document.getElementById('inlineTargetEditor').classList.remove('hidden');
+      document.getElementById('inlineTargetEditor').classList.add('flex');
+    }
+    document.getElementById('bigClockBox').addEventListener('click', openEditor);
+    document.getElementById('editTargetToggleBtn').addEventListener('click', openEditor);
+    document.getElementById('cancelDateBtn').addEventListener('click', () => {
+      document.getElementById('inlineTargetEditor').classList.add('hidden');
+      document.getElementById('inlineTargetEditor').classList.remove('flex');
+    });
+
+    document.getElementById('applyDateBtn').addEventListener('click', () => {
+      const val = document.getElementById('customDateTime').value;
+      if (!val) return;
+      const ms = new Date(val).getTime();
+      setTarget(ms, '직접 설정');
+      document.getElementById('inlineTargetEditor').classList.add('hidden');
+      document.getElementById('inlineTargetEditor').classList.remove('flex');
+      if (ms <= Date.now()) {
+        showAlertModal('과거 시각이 선택됐어요', '목표 시각이 현재보다 과거입니다. 정각 자동 재생을 원하면 미래 시각으로 맞춰주세요.', `input-past-${ms}`);
+      }
+    });
+
+    function openOffsetEditor() {
+      document.getElementById('customOffsetInput').value = formatMMSS(selectedSec);
+      document.getElementById('inlineOffsetEditor').classList.remove('hidden');
+      document.getElementById('inlineOffsetEditor').classList.add('flex');
+    }
+    document.getElementById('editOffsetToggleBtn').addEventListener('click', openOffsetEditor);
+    document.getElementById('cancelOffsetBtn').addEventListener('click', () => {
+      document.getElementById('inlineOffsetEditor').classList.add('hidden');
+      document.getElementById('inlineOffsetEditor').classList.remove('flex');
+    });
+    document.getElementById('applyOffsetBtn').addEventListener('click', () => {
+      const parsed = parseOffsetInput(document.getElementById('customOffsetInput').value);
+      if (parsed === null) {
+        showAlertModal('형식을 확인해 주세요', '02:28 또는 148처럼 입력해 주세요.', 'bad-offset');
+        return;
+      }
+      selectedSec = Number(parsed.toFixed(2));
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      document.getElementById('inlineOffsetEditor').classList.add('hidden');
+      document.getElementById('inlineOffsetEditor').classList.remove('flex');
+      renderLyrics();
+      updateSummary();
+    });
+
+    document.querySelectorAll('.shortcut-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.shortcut;
+        const now = new Date();
+        if (type === 'newyear') {
+          setTarget(new Date('2027-01-01T00:00:00+09:00').getTime(), '🎆 새해');
+        } else if (type === 'christmas') {
+          let y = now.getFullYear();
+          const t = new Date(`${y}-12-25T00:00:00+09:00`);
+          if (now.getTime() > t.getTime()) y += 1;
+          setTarget(new Date(`${y}-12-25T00:00:00+09:00`).getTime(), '🎄 크리스마스');
+        } else if (type === 'tomorrow') {
+          const d = new Date();
+          d.setDate(d.getDate() + 1);
+          d.setHours(0, 0, 0, 0);
+          setTarget(d.getTime(), '🎂 내일 00:00');
+        }
+      });
+    });
+
+    function armTimerWithCue() {
+      isArmed = true;
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      updateArmButtonUI();
+      if (ytReady && ytPlayer && currentVideoId && loadedVideoId !== currentVideoId) {
+        ytPlayer.cueVideoById({ videoId: currentVideoId, startSeconds: 0 });
+        loadedVideoId = currentVideoId;
+      }
+    }
+
+    document.getElementById('testTimerBtn').addEventListener('click', () => {
+      const nowMs = Date.now();
+      const testTargetMs = computeTestTargetMs(nowMs, selectedSec);
+      setTarget(testTargetMs, '🧪 테스트');
+      armTimerWithCue();
+      if (autoSyncEnabled) {
+        hasPreWarmed = true;
+        triggerPreWarmSilent();
+      }
+      trackEvent('timer_test_start', {
+        video_id: currentVideoId,
+        selected_sec: selectedSec,
+        auto_sync_enabled: autoSyncEnabled,
+      });
+      showAutoDismissToast(`${formatHMS(testTargetMs)}에 가사가 들립니다`, 3200);
+    });
+
+    document.getElementById('armBtn').addEventListener('click', () => {
+      if (!isArmed) {
+        armTimerWithCue();
+        if (targetTimestampMs <= Date.now()) {
+          showAlertModal('목표 시각이 이미 지났어요', '미래 시각을 설정한 뒤 다시 준비 완료를 눌러주세요.', `arm-past-${targetTimestampMs}`);
+        } else if (targetTimestampMs - selectedSec * 1000 < Date.now() - 1500) {
+          showAlertModal('시작 시각이 이미 지났어요', `선택한 가사(${formatMMSS(selectedSec)}) 기준 미리 재생 시작 시각이 현재보다 빠릅니다.`, `arm-start-past-${targetTimestampMs}-${selectedSec}`);
+        }
+      } else {
+        isArmed = false;
+        hasPreWarmed = false;
+        hasTriggeredPlay = false;
+        updateArmButtonUI();
+      }
+    });
+
+    document.getElementById('autoplayNoticeCloseBtn').addEventListener('click', () => {
+      hideAutoplayNotice();
+    });
+
+    document.getElementById('unmuteNowBtn').addEventListener('click', () => {
+      if (ytReady && ytPlayer) {
+        if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(100);
+        ytPlayer.unMute();
+        ytPlayer.playVideo();
+      }
+      hideAutoplayNotice();
+    });
+
+    document.getElementById('playNowBtn').addEventListener('click', () => playAtSelectedSecManual());
+
+    document.getElementById('loadYtBtn').addEventListener('click', () => {
+      const vid = extractYouTubeId(document.getElementById('ytUrlInput').value);
+      if (!vid) {
+        showAlertModal('링크를 확인해 주세요', '올바른 유튜브 URL 또는 11자리 영상 ID를 입력해 주세요.', 'bad-yt-id');
+        return;
+      }
+      currentVideoId = vid;
+      pendingVideoId = vid;
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      if (ytReady && ytPlayer) {
+        ytPlayer.cueVideoById({ videoId: vid, startSeconds: 0 });
+        loadedVideoId = vid;
+        document.getElementById('playerStatus').textContent = '영상 준비됨 (재생 대기)';
+        setTimeout(() => syncTitleToLrclib(true), 1000);
+      } else {
+        initYouTubePlayer();
+      }
+    });
+
+    document.querySelectorAll('.lyric-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.lyricTab;
+        document.querySelectorAll('.lyric-tab-btn').forEach((b) => {
+          b.classList.remove('bg-white/15', 'text-white');
+          b.classList.add('text-slate-300');
+        });
+        btn.classList.add('bg-white/15', 'text-white');
+        btn.classList.remove('text-slate-300');
+        document.getElementById('panelLrclib').classList.toggle('hidden', target !== 'lrclib');
+        document.getElementById('panelPaste').classList.toggle('hidden', target !== 'paste');
+      });
+    });
+
+    document.getElementById('lrcSearchBtn').addEventListener('click', () => {
+      searchLRCLIB(document.getElementById('lrcSearchInput').value, { autoSelectPreset: false });
+    });
+    document.getElementById('lrcSearchInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') searchLRCLIB(e.target.value, { autoSelectPreset: false });
+    });
+
+    document.getElementById('parsePasteBtn').addEventListener('click', () => {
+      const lines = parseSyncedText(document.getElementById('pasteTextarea').value);
+      const status = document.getElementById('pasteStatusMsg');
+      if (lines.length === 0) {
+        status.textContent = '시간/가사 줄을 찾지 못했습니다.';
+        status.className = 'text-xs text-amber-300';
+        return;
+      }
+      parsedLyrics = lines;
+      selectedLyricIdx = 0;
+      selectedSec = lines[0].time;
+      document.getElementById('customOffsetInput').value = formatMMSS(selectedSec);
+      currentSongTitle = '붙여넣은 싱크 가사';
+      hasPreWarmed = false;
+      hasTriggeredPlay = false;
+      status.textContent = `총 ${lines.length}줄 변환 완료!`;
+      status.className = 'text-xs text-emerald-300';
+      renderLyrics();
+      updateSummary();
+    });
+
+    document.getElementById('customDateTime').value = toLocalInputString(targetTimestampMs);
+    document.getElementById('customOffsetInput').value = formatMMSS(selectedSec);
+    resizeSnowCanvas();
+    createSnowflakes(45);
+    updateSnowUI();
+    updateAutoSyncSwitchUI();
+    updateArmButtonUI();
+    renderLyrics();
+    updateSummary();
+    tick();
+    setInterval(tick, 200);
+    setGuideOpen(true);
+    initYouTubePlayer();
+  </script>
+
+  <!-- Firebase Firestore 실시간 익명 댓글 · 대댓글 모듈 -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      onSnapshot,
+      query,
+      orderBy,
+      serverTimestamp,
+    } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD0OpL3MmK26cyQAo5giS4Q3QI8H_UFumw",
+      authDomain: "autosong-2c2f2.firebaseapp.com",
+      projectId: "autosong-2c2f2",
+      storageBucket: "autosong-2c2f2.firebasestorage.app",
+      messagingSenderId: "233043500858",
+      appId: "1:233043500858:web:e9b6a47adc59f63c2dfa03",
+      measurementId: "G-GEH4KSHRWD",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const colRef = collection(db, "comments");
+
+    const nickInput = document.getElementById("c-nick");
+    const textInput = document.getElementById("c-text");
+    const submitBtn = document.getElementById("c-submit");
+    const statusEl = document.getElementById("c-status");
+    const listEl = document.getElementById("c-list");
+    const countBadge = document.getElementById("commentCountBadge");
+
+    const escapeHtml = (s) =>
+      String(s ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      }[m]));
+
+    function setCommentStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = `text-xs ${isError ? "text-rose-300" : "text-emerald-300"}`;
+    }
+
+    async function postComment(text, parentId = null, customNick = null) {
+      const nick = (customNick ?? nickInput.value).trim().slice(0, 30) || "익명";
+      const cleanText = text.trim().slice(0, 1000);
+      if (!cleanText) return false;
+
+      await addDoc(colRef, {
+        nick,
+        text: cleanText,
+        parentId: parentId || null,
+        createdAt: serverTimestamp(),
+      });
+      return true;
+    }
+
+    submitBtn.addEventListener("click", async () => {
+      const text = textInput.value.trim();
+      if (!text) {
+        setCommentStatus("댓글 내용을 입력해 주세요.", true);
+        return;
+      }
+      submitBtn.disabled = true;
+      setCommentStatus("등록 중...");
+      try {
+        await postComment(text, null);
+        textInput.value = "";
+        setCommentStatus("등록 완료! 실시간으로 반영됩니다.");
+      } catch (err) {
+        setCommentStatus("등록 실패: Firestore 규칙이나 네트워크를 확인해 주세요.", true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    window.replyComment = async (parentId) => {
+      const defaultNick = nickInput.value.trim() || "익명";
+      const nick = window.prompt("닉네임 (비우면 익명)", defaultNick);
+      if (nick === null) return;
+      const text = window.prompt("대댓글 내용을 입력하세요");
+      if (!text || !text.trim()) return;
+      try {
+        await postComment(text, parentId, nick);
+        setCommentStatus("답글이 등록됐습니다.");
+      } catch (err) {
+        setCommentStatus("답글 등록 실패: Firestore 규칙을 확인해 주세요.", true);
+      }
+    };
+
+    const q = query(colRef, orderBy("createdAt", "asc"));
+    onSnapshot(
+      q,
+      (snapshot) => {
+        const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        countBadge.textContent = `${docs.length}개`;
+        const roots = docs.filter((d) => !d.parentId);
+
+        if (roots.length === 0) {
+          listEl.innerHTML = `<div class="rounded-2xl bg-black/25 border border-white/10 p-5 text-center text-xs sm:text-sm text-slate-400">아직 댓글이 없습니다. 첫 댓글을 남겨보세요!</div>`;
+          return;
+        }
+
+        listEl.innerHTML = roots
+          .map((c) => {
+            const replies = docs.filter((r) => r.parentId === c.id);
+            const replyHtml = replies
+              .map(
+                (r) => `
+                  <div class="mt-2 ml-4 sm:ml-6 p-3 rounded-xl bg-black/40 border-l-2 border-violet-400">
+                    <div class="text-xs text-violet-300 font-semibold mb-1">↳ ${escapeHtml(r.nick)}</div>
+                    <div class="text-xs sm:text-sm text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(r.text)}</div>
+                  </div>
+                `
+              )
+              .join("");
+
+            return `
+              <div class="p-3.5 rounded-2xl bg-black/30 border border-white/10">
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <strong class="text-xs sm:text-sm text-amber-300">${escapeHtml(c.nick)}</strong>
+                  <button
+                    type="button"
+                    onclick="window.replyComment('${escapeHtml(c.id)}')"
+                    class="text-xs px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/10 text-slate-200 transition"
+                  >
+                    답글
+                  </button>
+                </div>
+                <div class="text-xs sm:text-sm text-slate-100 whitespace-pre-wrap break-words">${escapeHtml(c.text)}</div>
+                ${replyHtml}
+              </div>
+            `;
+          })
+          .join("");
+      },
+      () => {
+        setCommentStatus("댓글을 불러오지 못했습니다. Firestore 규칙(Rules)을 확인해 주세요.", true);
+      }
+    );
+  </script>
+</body>
+</html>
